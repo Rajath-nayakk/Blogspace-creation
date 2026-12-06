@@ -1,15 +1,14 @@
 const Blog = require('../models/Blog');
 const Comment = require('../models/Comment');
 const { processUploadedFile } = require('../middleware/uploadMiddleware');
+const { escapeRegex, parsePagination } = require('../utils/queryUtils');
 
 // @desc    Get all published blogs (with search, category filter, sort, pagination)
 // @route   GET /api/blogs
 // @access  Public
 const getBlogs = async (req, res, next) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 9;
-    const skip = (page - 1) * limit;
+    const { page, limit, skip } = parsePagination(req.query.page, req.query.limit, 9, 50);
 
     const { search, category, sort, tag } = req.query;
 
@@ -25,9 +24,9 @@ const getBlogs = async (req, res, next) => {
       query.tags = tag;
     }
 
-    // Search filter (title, description, content)
-    if (search && search.trim() !== '') {
-      const searchRegex = new RegExp(search.trim(), 'i');
+    // Search filter (title, description, tags) with regex metacharacters escaped
+    if (search && String(search).trim() !== '') {
+      const searchRegex = new RegExp(escapeRegex(String(search).trim()), 'i');
       query.$or = [
         { title: searchRegex },
         { description: searchRegex },
